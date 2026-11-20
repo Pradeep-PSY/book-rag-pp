@@ -48,12 +48,15 @@ client/
     │   ├── RetrievalInspector.jsx
     │   ├── SourceCitation.jsx
     │   └── SidePanel/
+    │       ├── SidePanel.jsx
     │       ├── AnalyticsTab.jsx
     │       ├── BookInfoTab.jsx
     │       ├── ChunksTab.jsx
     │       ├── PagesTab.jsx
-    │       └── SourcesTab.jsx
+    │       ├── SourcesTab.jsx
+    │       └── TabStates.jsx
     ├── hooks/
+    │   └── usePagedData.js
     ├── pages/
     │   ├── ChatPage.jsx
     │   ├── HomePage.jsx

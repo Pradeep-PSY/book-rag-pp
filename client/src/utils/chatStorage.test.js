@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readChatSession, saveChatSession } from './chatStorage.js';
+import {
+  readChatSession,
+  readPanelOpen,
+  saveChatSession,
+  savePanelOpen,
+} from './chatStorage.js';
 
 describe('chat session storage', () => {
   beforeEach(() => {
@@ -23,5 +28,11 @@ describe('chat session storage', () => {
 
     expect(readChatSession('book-1').error).toMatch(/Browser storage is unavailable/);
     expect(saveChatSession('book-1', 'session-1')).toMatch(/Browser storage is unavailable/);
+  });
+
+  it('remembers whether the details panel is open', () => {
+    expect(readPanelOpen().open).toBe(true);
+    expect(savePanelOpen(false)).toBeNull();
+    expect(readPanelOpen().open).toBe(false);
   });
 });

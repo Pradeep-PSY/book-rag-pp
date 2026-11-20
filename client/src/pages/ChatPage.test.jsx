@@ -5,15 +5,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   askChat: vi.fn(),
   getBook: vi.fn(),
+  getPages: vi.fn(),
   getChatHistory: vi.fn(),
   getIngestion: vi.fn(),
+  getRetrievals: vi.fn(),
+  reindexBook: vi.fn(),
 }));
 
 vi.mock('../services/api.js', () => ({
   askChat: mocks.askChat,
   getBook: mocks.getBook,
+  getPages: mocks.getPages,
   getChatHistory: mocks.getChatHistory,
   getIngestion: mocks.getIngestion,
+  getRetrievals: mocks.getRetrievals,
+  getChunks: vi.fn(),
+  getAnalytics: vi.fn(),
+  reindexBook: mocks.reindexBook,
 }));
 
 import { ChatPage } from './ChatPage.jsx';
@@ -46,6 +54,15 @@ describe('ChatPage', () => {
     mocks.getBook.mockResolvedValue({ book: readyBook });
     mocks.getChatHistory.mockResolvedValue({ messages: [] });
     mocks.getIngestion.mockResolvedValue({ stage: 'completed', progress: 100 });
+    mocks.reindexBook.mockResolvedValue({
+      book_id: 'book-1',
+      ingestion_id: 'job-2',
+      status: 'started',
+    });
+    mocks.getPages.mockResolvedValue({
+      pages: [{ id: 'page-25', page_number: 25, content: 'Cited page content.' }],
+      pagination: { page: 2, pageSize: 20, totalItems: 100, totalPages: 5 },
+    });
   });
 
   it('renders the empty conversation state for a ready book', async () => {
@@ -64,6 +81,7 @@ describe('ChatPage', () => {
       answer: 'Small habits compound over time.',
       citations: [25, 28],
     });
+
     renderChat();
 
     const composer = await screen.findByRole('textbox', { name: 'Ask about this book' });
@@ -79,6 +97,75 @@ describe('ChatPage', () => {
     );
     expect(window.localStorage.getItem('book-rag:chat-session:book-1')).toBe('session-1');
     expect(composer).toHaveValue('');
+  });
+
+  it('opens and highlights the cited page in the Pages tab', async () => {
+    mocks.askChat.mockResolvedValue({
+      session_id: 'session-1',
+      user_message_id: 'user-1',
+      message_id: 'answer-1',
+      answer: 'A cited answer.',
+      citations: [25],
+    });
+    renderChat();
+
+    const composer = await screen.findByRole('textbox', { name: 'Ask about this book' });
+    fireEvent.change(composer, { target: { value: 'Which page?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Page 25' }));
+
+    expect(await screen.findByText('Cited page content.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pages' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('article', { name: 'Page 25' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('loads retrievals and opens Sources from an answer', async () => {
+    mocks.askChat.mockResolvedValue({
+      session_id: 'session-1',
+      user_message_id: 'user-1',
+      message_id: 'answer-1',
+      answer: 'A cited answer.',
+      citations: [25],
+    });
+
+    mocks.getRetrievals.mockResolvedValue({
+      retrievals: [{
+        rank: 1,
+        similarity_score: 0.81,
+        page_start: 25,
+        page_end: 25,
+        chunk_content: 'Retrieved context.',
+      }],
+    });
+    renderChat();
+
+    const composer = await screen.findByRole('textbox', { name: 'Ask about this book' });
+    fireEvent.change(composer, { target: { value: 'Show sources' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View sources' }));
+
+    expect(await screen.findByText('Retrieved context.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Sources' })).toHaveAttribute('aria-selected', 'true');
+    expect(mocks.getRetrievals).toHaveBeenCalledWith(
+      'answer-1',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it('confirms reindex and disables chat while the new job runs', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocks.getIngestion.mockResolvedValue({ stage: 'embedding', progress: 45, error: null });
+    renderChat();
+
+    const reindex = await screen.findByRole('button', { name: 'Reindex' });
+    fireEvent.click(reindex);
+
+    expect(mocks.reindexBook).toHaveBeenCalledWith(
+      'book-1',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(await screen.findAllByText('Embedding 45%')).not.toHaveLength(0);
+    expect(screen.getByRole('textbox', { name: 'Ask about this book' })).toBeDisabled();
   });
 
   it('keeps the question after a failed request and retries it', async () => {
@@ -145,7 +232,7 @@ describe('ChatPage', () => {
 
     renderChat();
 
-    expect(await screen.findByText('This PDF contains no extractable text.')).toBeInTheDocument();
+    expect(await screen.findAllByText('This PDF contains no extractable text.')).not.toHaveLength(0);
     expect(screen.getByRole('textbox', { name: 'Ask about this book' })).toBeDisabled();
   });
 

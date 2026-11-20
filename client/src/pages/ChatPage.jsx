@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Chat } from '../components/Chat.jsx';
+import { SidePanel } from '../components/SidePanel/SidePanel.jsx';
 import {
   askChat,
   getBook,
   getChatHistory,
   getIngestion,
+  getRetrievals,
+  reindexBook,
 } from '../services/api.js';
-import { readChatSession, saveChatSession } from '../utils/chatStorage.js';
+import {
+  readChatSession,
+  readPanelOpen,
+  saveChatSession,
+  savePanelOpen,
+} from '../utils/chatStorage.js';
 import { getCitationPages } from '../utils/citations.js';
 
 const INGESTION_POLL_MS = 3000;
@@ -94,10 +102,25 @@ export function ChatPage() {
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState(null);
   const [selectedPage, setSelectedPage] = useState(null);
+  const [activePanelTab, setActivePanelTab] = useState('info');
+  const [panelState, setPanelState] = useState(() => readPanelOpen());
+  const [sourcesMessageId, setSourcesMessageId] = useState(null);
+  const [retrievals, setRetrievals] = useState([]);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [sourcesError, setSourcesError] = useState(null);
   const pendingUserId = useRef(0);
   const chatController = useRef(null);
+  const sourcesController = useRef(null);
+  const reindexController = useRef(null);
 
-  useEffect(() => () => chatController.current?.abort(), []);
+  useEffect(() => () => {
+    chatController.current?.abort();
+    chatController.current = null;
+    sourcesController.current?.abort();
+    reindexController.current?.abort();
+    sourcesController.current = null;
+    reindexController.current = null;
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -161,17 +184,15 @@ export function ChatPage() {
         } else if (status.stage === 'failed') {
           shouldPoll = false;
           setBook(current => current ? { ...current, status: 'failed', ingestion: status } : current);
-        } else {
-          schedule();
         }
       } catch (error) {
         if (!disposed && !error.cancelled) {
           setIngestionError(error.message || 'Could not check book processing status.');
-          schedule();
         }
       } finally {
         inFlight = false;
         controller = null;
+        if (!disposed) schedule();
       }
     };
 
@@ -275,14 +296,76 @@ export function ChatPage() {
       ]);
       return true;
     } catch (error) {
-      setMessages(current => current.filter(message => message.id !== pendingId));
-      if (!error.cancelled) setChatError(error.message || 'Could not send your question.');
+      if (!controller.signal.aborted) {
+        setMessages(current => current.filter(message => message.id !== pendingId));
+        if (!error.cancelled) setChatError(error.message || 'Could not send your question.');
+      }
       return false;
     } finally {
       if (chatController.current === controller) chatController.current = null;
-      setSending(false);
+      if (!controller.signal.aborted) setSending(false);
     }
   }, [book, bookId, sessionId]);
+
+  const togglePanel = useCallback(open => {
+    const error = savePanelOpen(open);
+    setPanelState({ open, error });
+  }, []);
+
+  const loadSources = useCallback(async messageId => {
+    if (!messageId) return;
+    sourcesController.current?.abort();
+    const controller = new AbortController();
+    sourcesController.current = controller;
+    setSourcesLoading(true);
+    setSourcesError(null);
+    setSourcesMessageId(messageId);
+
+    try {
+      const response = await getRetrievals(messageId, { signal: controller.signal });
+      if (!controller.signal.aborted) setRetrievals(response.retrievals);
+    } catch (error) {
+      if (!error.cancelled) setSourcesError(error.message || 'Could not load answer sources.');
+    } finally {
+      if (sourcesController.current === controller) {
+        sourcesController.current = null;
+        setSourcesLoading(false);
+      }
+    }
+  }, []);
+
+  const viewSources = useCallback(messageId => {
+    setActivePanelTab('sources');
+    togglePanel(true);
+    setRetrievals([]);
+    void loadSources(messageId);
+  }, [loadSources, togglePanel]);
+
+  const startReindex = useCallback(async () => {
+    reindexController.current?.abort();
+    const controller = new AbortController();
+    reindexController.current = controller;
+    try {
+      const response = await reindexBook(bookId, { signal: controller.signal });
+      setIngestion({
+        ingestion_id: response.ingestion_id,
+        stage: 'uploading',
+        progress: 0,
+        error: null,
+      });
+      setIngestionError(null);
+      setBook(current => current ? { ...current, status: 'uploaded' } : current);
+      return response;
+    } finally {
+      if (reindexController.current === controller) reindexController.current = null;
+    }
+  }, [bookId]);
+
+  const selectCitation = page => {
+    setSelectedPage(page);
+    setActivePanelTab('pages');
+    togglePanel(true);
+  };
 
   const isReady = book?.status === 'ready';
   const isFailed = book?.status === 'failed' || ingestion?.stage === 'failed';
@@ -326,9 +409,9 @@ export function ChatPage() {
           </p>
         </div>
       </header>
-      {storageError && (
+      {(storageError || panelState.error) && (
         <p className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status">
-          {storageError}
+          {storageError || panelState.error}
         </p>
       )}
       {historyError && (
@@ -352,19 +435,36 @@ export function ChatPage() {
           />
         </div>
       )}
-      <Chat
-        messages={messages}
-        disabled={!isReady || isFailed || bookLoading}
-        waiting={sending}
-        historyLoading={historyLoading}
-        error={chatError}
-        onSubmit={submitQuestion}
-        onCitation={setSelectedPage}
-        onViewSources={() => {}}
-      />
-      <span className="sr-only" aria-live="polite">
-        {selectedPage ? `Selected page ${selectedPage}` : ''}
-      </span>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <Chat
+            messages={messages}
+            disabled={!isReady || isFailed || bookLoading}
+            waiting={sending}
+            historyLoading={historyLoading}
+            error={chatError}
+            onSubmit={submitQuestion}
+            onCitation={selectCitation}
+            onViewSources={viewSources}
+          />
+        </div>
+        <SidePanel
+          bookId={bookId}
+          book={book}
+          ingestion={ingestion}
+          open={panelState.open}
+          activeTab={activePanelTab}
+          onTabChange={setActivePanelTab}
+          onToggle={togglePanel}
+          selectedPage={selectedPage}
+          onReindex={startReindex}
+          sourcesMessageId={sourcesMessageId}
+          retrievals={retrievals}
+          sourcesLoading={sourcesLoading}
+          sourcesError={sourcesError}
+          onRetrySources={() => void loadSources(sourcesMessageId)}
+        />
+      </div>
     </main>
   );
 }
