@@ -5,5 +5,5 @@
 - [x] Build the home page
 - [x] Build chat and ingestion flow
 - [x] Build the information panel
-- [ ] Build the upload flow
+- [x] Build the upload flow
 - [ ] Finish documentation and verification

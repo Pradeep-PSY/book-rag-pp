@@ -97,6 +97,5 @@ export function uploadBook(file, { signal, onUploadProgress } = {}) {
   return request(client.post('/api/books/upload', formData, {
     signal,
     onUploadProgress,
-    headers: { 'Content-Type': 'multipart/form-data' },
   }));
 }

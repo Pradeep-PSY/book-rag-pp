@@ -95,6 +95,7 @@ describe('API service', () => {
     expect(body.get('file')).toBe(file);
     expect(config.signal).toBe(signal);
     expect(config.onUploadProgress).toBe(onUploadProgress);
+    expect(config.headers).toBeUndefined();
   });
 
   it('normalizes API error responses through one shared error type', async () => {
