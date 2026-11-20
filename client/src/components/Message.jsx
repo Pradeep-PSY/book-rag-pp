@@ -21,7 +21,7 @@ export function Message({ message, onCitation, onViewSources }) {
       >
         {isAssistant && citations.length === 0 && (
           <p className="mb-2 text-sm font-semibold text-amber-800 dark:text-amber-200">
-            I couldn't find that in the book
+            I couldn&apos;t find that in the book
           </p>
         )}
         <p className="whitespace-pre-wrap break-words text-sm leading-7">{message.content}</p>

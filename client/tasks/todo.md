@@ -6,4 +6,4 @@
 - [x] Build chat and ingestion flow
 - [x] Build the information panel
 - [x] Build the upload flow
-- [ ] Finish documentation and verification
+- [x] Finish documentation and verification

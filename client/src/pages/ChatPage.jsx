@@ -112,6 +112,7 @@ export function ChatPage() {
   const chatController = useRef(null);
   const sourcesController = useRef(null);
   const reindexController = useRef(null);
+  const bookStatus = book?.status;
 
   useEffect(() => () => {
     chatController.current?.abort();
@@ -205,7 +206,7 @@ export function ChatPage() {
       }
     };
 
-    if (book && ['uploaded', 'processing'].includes(book.status)) {
+    if (['uploaded', 'processing'].includes(bookStatus)) {
       document.addEventListener('visibilitychange', onVisibilityChange);
       void pollIngestion();
     } else {
@@ -218,7 +219,7 @@ export function ChatPage() {
       controller?.abort();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [bookId, book?.status, ingestionRetry]);
+  }, [bookId, bookStatus, ingestionRetry]);
 
   useEffect(() => {
     let disposed = false;

@@ -17,6 +17,7 @@ Run commands from `client/`:
 - Install dependencies: `npm install`
 - Start development server: `npm run dev`
 - Production build: `npm run build`
+- Lint: `npm run lint`
 - Run tests once: `npm test -- --run`
 - Preview production build: `npm run preview`
 
@@ -70,7 +71,7 @@ client/
 Use JavaScript and JSX only. The services module is the only layer that calls
 Axios. Keep related tests beside the code they cover.
 
-## 4. Code Style and Boundaries
+## 4. Code Style
 
 - Use React function components and hooks, React Router, and Tailwind CSS.
 - Use named exports for reusable modules and accessible semantic HTML.
@@ -81,6 +82,9 @@ Axios. Keep related tests beside the code they cover.
 - Cancel page requests and polling on unmount. Pause home-page polling while
   the document is hidden.
 - Render assistant content as plain text; never use `dangerouslySetInnerHTML`.
+
+## 5. Boundaries
+
 - Validate PDF MIME type, `.pdf` extension, one-file selection, non-empty
   content, and the 50 MiB upload limit before sending.
 - Do not add dependencies without user approval. Existing dependencies include
@@ -92,7 +96,7 @@ Axios. Keep related tests beside the code they cover.
 - Do not add authentication, streaming, deletion, a new-chat action, or a
   separate sidebar.
 
-## 5. Testing Strategy
+## 6. Testing Strategy
 
 - Use Vitest and React Testing Library for unit and interaction tests.
 - Mock the services layer; tests must not require a running backend.
@@ -104,7 +108,7 @@ Axios. Keep related tests beside the code they cover.
 - Browser-check the implemented routes against the running backend before
   declaring the client complete.
 
-## 6. Screens and API Contract
+## 7. Screens and API Contract
 
 ### Home: `/`
 
