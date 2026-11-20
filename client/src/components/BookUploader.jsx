@@ -25,6 +25,7 @@ export function BookUploader({
   useEffect(() => {
     if (!open) return undefined;
     const previousFocus = document.activeElement;
+    const dialog = dialogRef.current;
     returnFocusRef.current = previousFocus;
     fileInputRef.current?.focus();
     const handleKeyDown = event => {
@@ -33,8 +34,8 @@ export function BookUploader({
         close();
         return;
       }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const controls = [...dialogRef.current.querySelectorAll(FOCUSABLE)]
+      if (event.key !== 'Tab' || !dialog) return;
+      const controls = [...dialog.querySelectorAll(FOCUSABLE)]
         .filter(control => !control.hasAttribute('hidden'));
       const first = controls[0];
       const last = controls[controls.length - 1];
@@ -46,10 +47,10 @@ export function BookUploader({
         first?.focus();
       }
     };
-    dialogRef.current?.addEventListener('keydown', handleKeyDown);
+    dialog?.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      dialogRef.current?.removeEventListener('keydown', handleKeyDown);
+      dialog?.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus?.();
     };
   }, [open, close]);
