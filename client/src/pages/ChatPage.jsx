@@ -1,16 +1,370 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Chat } from '../components/Chat.jsx';
+import {
+  askChat,
+  getBook,
+  getChatHistory,
+  getIngestion,
+} from '../services/api.js';
+import { readChatSession, saveChatSession } from '../utils/chatStorage.js';
+import { getCitationPages } from '../utils/citations.js';
 
-export function ChatPage() {
-  const { id } = useParams();
+const INGESTION_POLL_MS = 3000;
+
+function IngestionStatus({ ingestion, error, onRetry }) {
+  const progress = Math.max(0, Math.min(100, Number(ingestion?.progress) || 0));
+  const stage = ingestion?.stage || 'uploading';
+  const stageLabel = stage.charAt(0).toUpperCase() + stage.slice(1);
+  const failed = stage === 'failed';
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-5 py-8 sm:px-8">
-      <Link className="text-sm font-medium text-accent-700 dark:text-accent-100" to="/">
-        Back to books
-      </Link>
-      <h1 className="mt-6 text-2xl font-semibold text-slate-900 dark:text-slate-100">
-        Book {id}
-      </h1>
+    <section
+      className={`rounded-2xl border p-5 ${
+        failed
+          ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100'
+          : 'border-accent-200 bg-accent-50 text-slate-800 dark:border-accent-900 dark:bg-slate-900 dark:text-slate-100'
+      }`}
+      aria-label="Book ingestion status"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">{failed ? 'Book processing failed' : 'Preparing your book'}</h2>
+        {!failed && <span className="text-sm font-medium">{stageLabel} {progress}%</span>}
+      </div>
+      {failed ? (
+        <p className="mt-2 text-sm" role="alert">
+          {ingestion?.error || 'The book could not be processed.'}
+        </p>
+      ) : (
+        <div
+          className="mt-4 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+          role="progressbar"
+          aria-label={`${stageLabel} ${progress}%`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div
+            className="h-full rounded-full bg-accent-500 transition-[width]"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
+      {error && !failed && (
+        <div className="mt-3 flex items-center justify-between gap-3 text-sm text-red-800 dark:text-red-200" role="alert">
+          <span>{error}</span>
+          <button
+            className="rounded-lg border border-current px-3 py-1.5 font-semibold"
+            onClick={onRetry}
+            type="button"
+          >
+            Retry status
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BookLoading() {
+  return (
+    <main className="mx-auto min-h-screen max-w-7xl px-5 py-8 sm:px-8" role="status" aria-label="Loading book">
+      <div className="h-5 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+      <div className="mt-7 h-8 w-64 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+      <span className="sr-only">Loading book</span>
+    </main>
+  );
+}
+
+export function ChatPage() {
+  const { id: bookId } = useParams();
+  const [book, setBook] = useState(null);
+  const [bookLoading, setBookLoading] = useState(true);
+  const [bookError, setBookError] = useState(null);
+  const [bookRetry, setBookRetry] = useState(0);
+  const [ingestion, setIngestion] = useState(null);
+  const [ingestionError, setIngestionError] = useState(null);
+  const [ingestionRetry, setIngestionRetry] = useState(0);
+  const [messages, setMessages] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(null);
+  const [historyRetry, setHistoryRetry] = useState(0);
+  const [sessionId, setSessionId] = useState(null);
+  const [storageError, setStorageError] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState(null);
+  const [selectedPage, setSelectedPage] = useState(null);
+  const pendingUserId = useRef(0);
+  const chatController = useRef(null);
+
+  useEffect(() => () => chatController.current?.abort(), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setBook(null);
+    setBookLoading(true);
+    setBookError(null);
+    setIngestion(null);
+    setIngestionError(null);
+
+    getBook(bookId, { signal: controller.signal })
+      .then(response => {
+        setBook(response.book);
+        setIngestion(response.book.ingestion);
+      })
+      .catch(error => {
+        if (!error.cancelled) setBookError(error.message || 'Could not load this book.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBookLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [bookId, bookRetry]);
+
+  useEffect(() => {
+    let disposed = false;
+    let inFlight = false;
+    let timer = null;
+    let controller = null;
+    let shouldPoll = true;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const schedule = () => {
+      clearTimer();
+      if (!disposed && shouldPoll && !document.hidden) {
+        timer = window.setTimeout(() => {
+          timer = null;
+          void pollIngestion();
+        }, INGESTION_POLL_MS);
+      }
+    };
+
+    const pollIngestion = async () => {
+      if (disposed || inFlight) return;
+      inFlight = true;
+      controller = new AbortController();
+      try {
+        const status = await getIngestion(bookId, { signal: controller.signal });
+        if (disposed) return;
+        setIngestion(status);
+        setIngestionError(null);
+        if (status.stage === 'completed') {
+          shouldPoll = false;
+          setBook(current => current ? { ...current, status: 'ready', ingestion: status } : current);
+        } else if (status.stage === 'failed') {
+          shouldPoll = false;
+          setBook(current => current ? { ...current, status: 'failed', ingestion: status } : current);
+        } else {
+          schedule();
+        }
+      } catch (error) {
+        if (!disposed && !error.cancelled) {
+          setIngestionError(error.message || 'Could not check book processing status.');
+          schedule();
+        }
+      } finally {
+        inFlight = false;
+        controller = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        clearTimer();
+        controller?.abort();
+      } else if (shouldPoll) {
+        void pollIngestion();
+      }
+    };
+
+    if (book && ['uploaded', 'processing'].includes(book.status)) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      void pollIngestion();
+    } else {
+      shouldPoll = false;
+    }
+
+    return () => {
+      disposed = true;
+      clearTimer();
+      controller?.abort();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [bookId, book?.status, ingestionRetry]);
+
+  useEffect(() => {
+    let disposed = false;
+    const controller = new AbortController();
+    setMessages([]);
+    setSessionId(null);
+    setHistoryLoading(true);
+    setHistoryError(null);
+
+    const stored = readChatSession(bookId);
+    setSessionId(stored.sessionId);
+    setStorageError(stored.error);
+
+    if (!stored.sessionId) {
+      setHistoryLoading(false);
+      return () => controller.abort();
+    }
+
+    getChatHistory(stored.sessionId, { signal: controller.signal })
+      .then(response => {
+        if (disposed) return;
+        setMessages(response.messages.map(message => ({
+          ...message,
+          citations: getCitationPages(message.content),
+        })));
+      })
+      .catch(error => {
+        if (!disposed && !error.cancelled) {
+          setHistoryError(error.message || 'Could not load conversation history.');
+        }
+      })
+      .finally(() => {
+        if (!disposed) setHistoryLoading(false);
+      });
+
+    return () => {
+      disposed = true;
+      controller.abort();
+    };
+  }, [bookId, historyRetry]);
+
+  const submitQuestion = useCallback(async question => {
+    if (!book || book.status !== 'ready') return false;
+    const pendingId = `pending-user-${pendingUserId.current += 1}`;
+    setChatError(null);
+    setSending(true);
+    setMessages(current => [...current, {
+      id: pendingId,
+      role: 'user',
+      content: question,
+    }]);
+
+    const controller = new AbortController();
+    chatController.current = controller;
+    try {
+      const request = { book_id: bookId, question };
+      if (sessionId) request.session_id = sessionId;
+      const response = await askChat(request, { signal: controller.signal });
+      setSessionId(response.session_id);
+      const storageWarning = saveChatSession(bookId, response.session_id);
+      if (storageWarning) setStorageError(storageWarning);
+      setMessages(current => [
+        ...current.filter(message => message.id !== pendingId),
+        {
+          id: response.user_message_id,
+          role: 'user',
+          content: question,
+        },
+        {
+          id: response.message_id,
+          role: 'assistant',
+          content: response.answer,
+          citations: getCitationPages(response.answer, response.citations),
+        },
+      ]);
+      return true;
+    } catch (error) {
+      setMessages(current => current.filter(message => message.id !== pendingId));
+      if (!error.cancelled) setChatError(error.message || 'Could not send your question.');
+      return false;
+    } finally {
+      if (chatController.current === controller) chatController.current = null;
+      setSending(false);
+    }
+  }, [book, bookId, sessionId]);
+
+  const isReady = book?.status === 'ready';
+  const isFailed = book?.status === 'failed' || ingestion?.stage === 'failed';
+
+  if (bookLoading && !book) return <BookLoading />;
+
+  if (bookError && !book) {
+    return (
+      <main className="mx-auto min-h-screen max-w-3xl px-5 py-10 sm:px-8">
+        <Link className="font-medium text-accent-700 dark:text-accent-100" to="/">Back to books</Link>
+        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/60" role="alert">
+          <p className="text-red-900 dark:text-red-100">{bookError}</p>
+          <button
+            className="mt-4 rounded-lg border border-red-300 px-4 py-2 font-semibold text-red-900 dark:border-red-800 dark:text-red-100"
+            onClick={() => setBookRetry(value => value + 1)}
+            type="button"
+          >
+            Retry
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
+      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-950 sm:px-8">
+        <Link
+          aria-label="Back to books"
+          className="rounded-lg px-2 py-1 text-sm font-semibold text-accent-700 hover:bg-accent-50 dark:text-accent-100 dark:hover:bg-slate-800"
+          to="/"
+        >
+          ← Back
+        </Link>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
+            {book.title}
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {isReady ? 'Ready to chat' : isFailed ? 'Processing failed' : 'Book processing'}
+          </p>
+        </div>
+      </header>
+      {storageError && (
+        <p className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status">
+          {storageError}
+        </p>
+      )}
+      {historyError && (
+        <div className="flex items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+          <span>{historyError}</span>
+          <button
+            className="font-semibold underline"
+            onClick={() => setHistoryRetry(value => value + 1)}
+            type="button"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {!isReady && (
+        <div className="px-5 pt-5 sm:px-8">
+          <IngestionStatus
+            ingestion={ingestion}
+            error={ingestionError}
+            onRetry={() => setIngestionRetry(value => value + 1)}
+          />
+        </div>
+      )}
+      <Chat
+        messages={messages}
+        disabled={!isReady || isFailed || bookLoading}
+        waiting={sending}
+        historyLoading={historyLoading}
+        error={chatError}
+        onSubmit={submitQuestion}
+        onCitation={setSelectedPage}
+        onViewSources={() => {}}
+      />
+      <span className="sr-only" aria-live="polite">
+        {selectedPage ? `Selected page ${selectedPage}` : ''}
+      </span>
     </main>
   );
 }
