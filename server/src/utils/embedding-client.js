@@ -6,7 +6,28 @@ export const EMBEDDING_DIMENSIONS = 768;
 const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:batchEmbedContents`;
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
-function getRetryDelay(response, attempt) {
+function getGeminiRetryDelay(errorBody) {
+  try {
+    const body = JSON.parse(errorBody);
+    const retryDelay = body.error?.details?.find(detail => detail.retryDelay)?.retryDelay
+      || body.error?.retryDelay
+      || body.retryDelay;
+    const match = /^(\d+(?:\.\d+)?)s$/.exec(retryDelay || '');
+    if (!match) return null;
+
+    const delay = Number(match[1]) * 1000 + 5000;
+    return Number.isFinite(delay) ? delay : null;
+  } catch {
+    return null;
+  }
+}
+
+function getRetryDelay(response, attempt, errorBody) {
+  if (response?.status === 429) {
+    const retryDelay = getGeminiRetryDelay(errorBody);
+    if (retryDelay !== null) return retryDelay;
+  }
+
   const retryAfter = response?.headers?.get('retry-after');
   const seconds = Number(retryAfter);
   if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 10_000);
@@ -44,6 +65,7 @@ export async function generateEmbeddings(texts, taskType = 'RETRIEVAL_DOCUMENT')
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
     let response;
+    let errorBody = '';
     try {
       response = await fetch(`${API_URL}?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
@@ -65,7 +87,7 @@ export async function generateEmbeddings(texts, taskType = 'RETRIEVAL_DOCUMENT')
         return { embeddings, inputTokens: estimateInputTokens(texts) };
       }
 
-      const errorBody = await response.text();
+      errorBody = await response.text();
       lastError = new Error(`Gemini embedding request failed (${response.status}): ${errorBody}`);
       if (!RETRYABLE_STATUSES.has(response.status)) throw lastError;
     } catch (error) {
@@ -74,7 +96,7 @@ export async function generateEmbeddings(texts, taskType = 'RETRIEVAL_DOCUMENT')
       if (attempt === 3) break;
     }
 
-    await new Promise(resolve => setTimeout(resolve, getRetryDelay(response, attempt)));
+    await new Promise(resolve => setTimeout(resolve, getRetryDelay(response, attempt, errorBody)));
   }
 
   throw lastError;

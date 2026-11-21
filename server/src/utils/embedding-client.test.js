@@ -48,6 +48,42 @@ describe('Gemini embeddings', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('waits for the Gemini retryDelay plus five seconds after a 429', async () => {
+    process.env.GEMINI_API_KEY = 'test-key';
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        headers: { get: () => null },
+        text: async () => JSON.stringify({
+          error: {
+            details: [{
+              '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+              retryDelay: '34s',
+            }],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ embeddings: [{ values: vector }] }),
+      });
+    const delays = [];
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('setTimeout', (callback, delay) => {
+      delays.push(delay);
+      queueMicrotask(callback);
+      return 0;
+    });
+
+    await expect(generateEmbeddings(['query'], 'RETRIEVAL_QUERY')).resolves.toMatchObject({
+      embeddings: [vector],
+    });
+
+    expect(delays).toEqual([39_000]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects invalid provider vector dimensions', async () => {
     process.env.GEMINI_API_KEY = 'test-key';
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
