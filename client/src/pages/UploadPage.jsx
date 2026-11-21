@@ -1,32 +1,45 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BookUploader } from '../components/BookUploader.jsx';
-import { getIngestion, uploadBook } from '../services/api.js';
-import { getUploadErrorMessage } from '../utils/uploadValidation.js';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { BookUploader } from "../components/BookUploader.jsx";
+import { getIngestion, uploadBook } from "../services/api.js";
+import { getUploadErrorMessage } from "../utils/uploadValidation.js";
 
-const INGESTION_POLL_MS = 3000;
-const ACTIVE_STAGES = ['uploading', 'extracting', 'chunking', 'embedding', 'summarizing'];
+const INGESTION_POLL_MS = 30 * 1000; //30 seconds
+const ACTIVE_STAGES = [
+  "uploading",
+  "extracting",
+  "chunking",
+  "embedding",
+  "summarizing",
+];
 
 function IngestionProgress({ ingestion }) {
   const progress = Math.max(0, Math.min(100, Number(ingestion?.progress) || 0));
-  const stage = ingestion?.stage || 'uploading';
+  const stage = ingestion?.stage || "uploading";
   const label = stage.charAt(0).toUpperCase() + stage.slice(1);
 
-  if (stage === 'failed') {
+  if (stage === "failed") {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/60" role="alert">
-        <h2 className="font-semibold text-red-900 dark:text-red-100">Book processing failed</h2>
+      <div
+        className="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/60"
+        role="alert"
+      >
+        <h2 className="font-semibold text-red-900 dark:text-red-100">
+          Book processing failed
+        </h2>
         <p className="mt-2 text-sm text-red-800 dark:text-red-200">
-          {ingestion.error || 'The uploaded PDF could not be processed.'}
+          {ingestion.error || "The uploaded PDF could not be processed."}
         </p>
       </div>
     );
   }
 
-  if (stage === 'completed') {
+  if (stage === "completed") {
     return (
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 dark:border-emerald-900 dark:bg-emerald-950/50">
-        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Ingestion complete</p>
+        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+          Ingestion complete
+        </p>
         <h2 className="mt-2 text-xl font-semibold text-slate-900 dark:text-slate-100">
           Book uploaded successfully
         </h2>
@@ -37,8 +50,12 @@ function IngestionProgress({ ingestion }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Preparing your book</h2>
-        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label} {progress}%</span>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          Preparing your book
+        </h2>
+        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          {label} {progress}%
+        </span>
       </div>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
         You can open the chat after processing is complete.
@@ -71,9 +88,12 @@ export function UploadPage() {
   const [retryStatus, setRetryStatus] = useState(0);
   const uploadController = useRef(null);
 
-  useEffect(() => () => {
-    uploadController.current?.abort();
-  }, []);
+  useEffect(
+    () => () => {
+      uploadController.current?.abort();
+    },
+    [],
+  );
 
   const closeDialog = useCallback(() => {
     if (uploadController.current) {
@@ -85,7 +105,7 @@ export function UploadPage() {
     setUploadError(null);
   }, []);
 
-  const submitUpload = useCallback(async file => {
+  const submitUpload = useCallback(async (file) => {
     const controller = new AbortController();
     uploadController.current = controller;
     setUploading(true);
@@ -95,16 +115,18 @@ export function UploadPage() {
     try {
       const response = await uploadBook(file, {
         signal: controller.signal,
-        onUploadProgress: event => {
+        onUploadProgress: (event) => {
           if (!event.total) return;
-          setUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          setUploadProgress(
+            Math.min(100, Math.round((event.loaded / event.total) * 100)),
+          );
         },
       });
       if (controller.signal.aborted) return false;
       setBookId(response.book_id);
       setIngestion({
         ingestion_id: response.ingestion_id,
-        stage: 'uploading',
+        stage: "uploading",
         progress: 0,
         error: null,
       });
@@ -150,14 +172,18 @@ export function UploadPage() {
       inFlight = true;
       controller = new AbortController();
       try {
-        const status = await getIngestion(bookId, { signal: controller.signal });
+        const status = await getIngestion(bookId, {
+          signal: controller.signal,
+        });
         if (disposed) return;
         setIngestion(status);
         setIngestionError(null);
         shouldPoll = ACTIVE_STAGES.includes(status.stage);
       } catch (error) {
         if (!disposed && !error.cancelled) {
-          setIngestionError(error.message || 'Could not check book processing status.');
+          setIngestionError(
+            error.message || "Could not check book processing status.",
+          );
         }
       } finally {
         inFlight = false;
@@ -175,30 +201,35 @@ export function UploadPage() {
       }
     };
 
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     void pollStatus();
 
     return () => {
       disposed = true;
       clearTimer();
       controller?.abort();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [bookId, retryStatus]);
 
-  const statusFailed = ingestion?.stage === 'failed';
-  const statusComplete = ingestion?.stage === 'completed';
+  const statusFailed = ingestion?.stage === "failed";
+  const statusComplete = ingestion?.stage === "completed";
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-3xl px-5 py-10 sm:px-8">
-      <Link className="text-sm font-semibold text-accent-700 hover:underline dark:text-accent-100" to="/">
+      <Link
+        className="text-sm font-semibold text-accent-700 hover:underline dark:text-accent-100"
+        to="/"
+      >
         ← Back to books
       </Link>
       <header className="mb-8 mt-6">
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent-700 dark:text-accent-100">
           Book-RAG
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">Upload book</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">
+          Upload book
+        </h1>
       </header>
       {!bookId ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-slate-900 sm:p-8">
@@ -216,11 +247,14 @@ export function UploadPage() {
       ) : (
         <div className="space-y-4">
           {ingestionError && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100"
+              role="alert"
+            >
               <span>{ingestionError}</span>
               <button
                 className="rounded-lg border border-current px-3 py-1.5 font-semibold"
-                onClick={() => setRetryStatus(value => value + 1)}
+                onClick={() => setRetryStatus((value) => value + 1)}
                 type="button"
               >
                 Retry status
@@ -231,7 +265,7 @@ export function UploadPage() {
           {statusFailed && (
             <button
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-700"
-              onClick={() => setRetryStatus(value => value + 1)}
+              onClick={() => setRetryStatus((value) => value + 1)}
               type="button"
             >
               Check status again
