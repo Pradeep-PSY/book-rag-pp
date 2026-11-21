@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { uploadPdf } from '../middleware/upload.js';
 import { uploadPdfController } from '../controllers/pdf.controller.js';
 import db from '../db.js';
+import {
+  getBookAnalytics,
+  getBookById,
+  listBooks,
+  queueBookReindex,
+} from '../services/books.service.js';
 
 const router = Router();
 const paginationQuery = z.object({
@@ -45,6 +51,54 @@ function sendPaginationError(error, next) {
  * - Returns { book_id, ingestion_id, status: 'started' } with HTTP 202
  */
 router.post('/upload', uploadPdf.single('file'), uploadPdfController);
+
+router.get('/', async (req, res, next) => {
+  try {
+    return res.json({ books: await listBooks() });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:bookId/reindex', async (req, res, next) => {
+  try {
+    const bookId = await getBookIdOr404(req.params.bookId);
+    const result = await queueBookReindex(bookId);
+    return res.status(202).json(result);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:bookId/analytics', async (req, res, next) => {
+  try {
+    const bookId = await getBookIdOr404(req.params.bookId);
+    const analytics = await getBookAnalytics(bookId);
+    if (!analytics) {
+      return res.status(404).json({
+        error: { code: 'NOT_FOUND', message: 'Book not found' },
+      });
+    }
+    return res.json(analytics);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:bookId', async (req, res, next) => {
+  try {
+    const bookId = await getBookIdOr404(req.params.bookId);
+    const book = await getBookById(bookId);
+    if (!book) {
+      return res.status(404).json({
+        error: { code: 'NOT_FOUND', message: 'Book not found' },
+      });
+    }
+    return res.json({ book });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.get('/:bookId/ingestion', async (req, res, next) => {
   try {

@@ -43,6 +43,44 @@ worker (`npm run worker`) to process it.
 Errors include `MISSING_FILE` (`400`), `INVALID_TYPE` (`415`),
 `SIZE_TOO_LARGE` (`413`), and unexpected database/storage errors (`500`).
 
+## List books
+
+`GET /api/books`
+
+Returns `{ "books": [...] }`, ordered newest first. Each book contains
+`id`, `title`, `filename`, `total_pages`, `status`, `created_at`,
+`updated_at`, and `ingestion`. `ingestion` is the latest job snapshot
+(`ingestion_id`, `stage`, `progress`, `error`, `started_at`, and
+`completed_at`), or `null` if the book has no job. Book descriptions are not
+stored; clients can display a page-count and added-date line using
+`total_pages` and `created_at`.
+
+## Get book details
+
+`GET /api/books/{bookId}`
+
+Returns `{ "book": {...} }` with the list fields plus `page_count`,
+`chunk_count`, and `summary_count`.
+
+## Book analytics
+
+`GET /api/books/{bookId}/analytics`
+
+Returns `totals` (event count, input/output/total tokens, and cost) plus
+`by_operation` and `by_model` arrays containing the same token and cost
+aggregates grouped by operation or model. Empty books return zero totals and
+empty grouping arrays.
+
+## Reindex a book
+
+`POST /api/books/{bookId}/reindex`
+
+Queues a new ingestion job for the already uploaded PDF and returns
+`202 Accepted` with `{ "book_id", "ingestion_id", "status": "started" }`.
+The book status is set to `uploaded` while the worker processes it. A request
+is rejected with `409 INGESTION_IN_PROGRESS` if the book is already processing
+or has an active ingestion job.
+
 ## Inspect indexed content
 
 These endpoints use `page` (1-based, default `1`) and `limit` (default `20`,
