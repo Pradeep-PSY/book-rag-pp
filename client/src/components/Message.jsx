@@ -1,22 +1,22 @@
-import { getCitationPages } from '../utils/citations.js';
-import { SourceCitation } from './SourceCitation.jsx';
+import { getCitationPages } from "../utils/citations.js";
+import { SourceCitation } from "./SourceCitation.jsx";
 
 export function Message({ message, onCitation, onViewSources }) {
-  const isAssistant = message.role === 'assistant';
+  const isAssistant = message.role === "assistant";
   const citations = isAssistant
     ? getCitationPages(message.content, message.citations)
     : [];
 
   return (
     <article
-      className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}
-      aria-label={isAssistant ? 'Assistant message' : 'Your message'}
+      className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}
+      aria-label={isAssistant ? "Assistant message" : "Your message"}
     >
       <div
         className={`max-w-[min(90%,48rem)] rounded-2xl px-4 py-3 shadow-sm sm:px-5 ${
           isAssistant
-            ? 'border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
-            : 'bg-accent-600 text-white'
+            ? "border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            : "bg-accent-600 text-white"
         }`}
       >
         {isAssistant && citations.length === 0 && (
@@ -24,10 +24,12 @@ export function Message({ message, onCitation, onViewSources }) {
             I couldn&apos;t find that in the book
           </p>
         )}
-        <p className="whitespace-pre-wrap break-words text-sm leading-7">{message.content}</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-7">
+          {message.content}
+        </p>
         {isAssistant && citations.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2" aria-label="Cited pages">
-            {citations.map(page => (
+            {citations.map((page) => (
               <SourceCitation key={page} page={page} onClick={onCitation} />
             ))}
           </div>

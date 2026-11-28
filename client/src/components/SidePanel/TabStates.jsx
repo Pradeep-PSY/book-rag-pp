@@ -10,7 +10,10 @@ export function LoadingState({ label }) {
 
 export function ErrorState({ error, onRetry }) {
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+    <div
+      className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100"
+      role="alert"
+    >
       <p>{error}</p>
       <button
         className="mt-3 rounded-lg border border-current px-3 py-1.5 font-semibold"
@@ -26,7 +29,10 @@ export function ErrorState({ error, onRetry }) {
 export function PaginationControls({ page, pagination, onPageChange }) {
   const totalPages = pagination?.totalPages || 0;
   return (
-    <nav className="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-700" aria-label="Pagination">
+    <nav
+      className="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-700"
+      aria-label="Pagination"
+    >
       <button
         className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40 dark:border-slate-700"
         disabled={page <= 1}
@@ -35,7 +41,9 @@ export function PaginationControls({ page, pagination, onPageChange }) {
       >
         Previous
       </button>
-      <span className="text-slate-600 dark:text-slate-300">Page {page} of {totalPages}</span>
+      <span className="text-slate-600 dark:text-slate-300">
+        Page {page} of {totalPages}
+      </span>
       <button
         className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40 dark:border-slate-700"
         disabled={page >= totalPages}

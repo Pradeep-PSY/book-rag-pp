@@ -1,5 +1,5 @@
-import { RetrievalInspector } from '../RetrievalInspector.jsx';
-import { ErrorState, LoadingState } from './TabStates.jsx';
+import { RetrievalInspector } from "../RetrievalInspector.jsx";
+import { ErrorState, LoadingState } from "./TabStates.jsx";
 
 export function SourcesTab({
   messageId,

@@ -1,8 +1,8 @@
-import { Route, Routes } from 'react-router-dom';
-import { ChatPage } from './pages/ChatPage.jsx';
-import { HomePage } from './pages/HomePage.jsx';
-import { NotFoundPage } from './pages/NotFoundPage.jsx';
-import { UploadPage } from './pages/UploadPage.jsx';
+import { Route, Routes } from "react-router-dom";
+import { ChatPage } from "./pages/ChatPage.jsx";
+import { HomePage } from "./pages/HomePage.jsx";
+import { NotFoundPage } from "./pages/NotFoundPage.jsx";
+import { UploadPage } from "./pages/UploadPage.jsx";
 
 export function AppRoutes() {
   return (

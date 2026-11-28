@@ -1,12 +1,13 @@
 function pageRange(source) {
-  if (source.page_start == null) return 'Page range unavailable';
+  if (source.page_start == null) return "Page range unavailable";
   return source.page_start === source.page_end
     ? `Page ${source.page_start}`
     : `Pages ${source.page_start}–${source.page_end}`;
 }
 
 export function RetrievalInspector({ retrieval }) {
-  const content = retrieval.chunk_content || retrieval.content || retrieval.summary || '';
+  const content =
+    retrieval.chunk_content || retrieval.content || retrieval.summary || "";
   const score = Number(retrieval.similarity_score);
 
   return (
@@ -16,7 +17,7 @@ export function RetrievalInspector({ retrieval }) {
           Rank {retrieval.rank}
         </h3>
         <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {Number.isFinite(score) ? score.toFixed(3) : 'Score unavailable'}
+          {Number.isFinite(score) ? score.toFixed(3) : "Score unavailable"}
         </span>
       </div>
       <p className="mt-1 text-xs font-medium text-accent-700 dark:text-accent-100">
@@ -28,7 +29,7 @@ export function RetrievalInspector({ retrieval }) {
         </p>
       )}
       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-300">
-        {content || 'No source text was returned.'}
+        {content || "No source text was returned."}
       </p>
     </article>
   );

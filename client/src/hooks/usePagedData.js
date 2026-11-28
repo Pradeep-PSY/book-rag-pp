@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 const PAGE_SIZE = 20;
 
@@ -15,14 +15,14 @@ export function usePagedData(bookId, loader, collection) {
     setLoading(true);
     setError(null);
     loader(bookId, { page, limit: PAGE_SIZE, signal: controller.signal })
-      .then(response => {
+      .then((response) => {
         if (!Array.isArray(response[collection])) {
           throw new Error(`The ${collection} response did not contain a list.`);
         }
         setItems(response[collection]);
         setPagination(response.pagination);
       })
-      .catch(requestError => {
+      .catch((requestError) => {
         if (!requestError.cancelled) {
           setError(requestError.message || `Could not load ${collection}.`);
         }
@@ -41,6 +41,6 @@ export function usePagedData(bookId, loader, collection) {
     pagination,
     loading,
     error,
-    retry: () => setRetry(value => value + 1),
+    retry: () => setRetry((value) => value + 1),
   };
 }

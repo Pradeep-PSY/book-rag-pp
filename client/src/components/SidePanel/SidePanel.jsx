@@ -1,19 +1,21 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { BookInfoTab } from './BookInfoTab.jsx';
-import { ChunksTab } from './ChunksTab.jsx';
-import { PagesTab } from './PagesTab.jsx';
-import { SourcesTab } from './SourcesTab.jsx';
+import { lazy, Suspense, useEffect } from "react";
+import { BookInfoTab } from "./BookInfoTab.jsx";
+import { ChunksTab } from "./ChunksTab.jsx";
+import { PagesTab } from "./PagesTab.jsx";
+import { SourcesTab } from "./SourcesTab.jsx";
 
 const AnalyticsTab = lazy(() =>
-  import('./AnalyticsTab.jsx').then(module => ({ default: module.AnalyticsTab })),
+  import("./AnalyticsTab.jsx").then((module) => ({
+    default: module.AnalyticsTab,
+  })),
 );
 
 const TABS = [
-  { id: 'sources', label: 'Sources' },
-  { id: 'info', label: 'Book info' },
-  { id: 'pages', label: 'Pages' },
-  { id: 'chunks', label: 'Chunks' },
-  { id: 'analytics', label: 'Analytics' },
+  { id: "sources", label: "Sources" },
+  { id: "info", label: "Book info" },
+  { id: "pages", label: "Pages" },
+  { id: "chunks", label: "Chunks" },
+  { id: "analytics", label: "Analytics" },
 ];
 
 export function SidePanel({
@@ -34,21 +36,23 @@ export function SidePanel({
 }) {
   useEffect(() => {
     if (!open) return undefined;
-    const handleKeyDown = event => {
-      if (event.key === 'Escape') onToggle(false);
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onToggle(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onToggle]);
 
-  const activeLabel = TABS.find(tab => tab.id === activeTab)?.label || TABS[0].label;
-  const handleTabKeyDown = event => {
-    const activeIndex = TABS.findIndex(tab => tab.id === activeTab);
+  const activeLabel =
+    TABS.find((tab) => tab.id === activeTab)?.label || TABS[0].label;
+  const handleTabKeyDown = (event) => {
+    const activeIndex = TABS.findIndex((tab) => tab.id === activeTab);
     let nextIndex = activeIndex;
-    if (event.key === 'ArrowRight') nextIndex = (activeIndex + 1) % TABS.length;
-    if (event.key === 'ArrowLeft') nextIndex = (activeIndex - 1 + TABS.length) % TABS.length;
-    if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = TABS.length - 1;
+    if (event.key === "ArrowRight") nextIndex = (activeIndex + 1) % TABS.length;
+    if (event.key === "ArrowLeft")
+      nextIndex = (activeIndex - 1 + TABS.length) % TABS.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = TABS.length - 1;
     if (nextIndex === activeIndex) return;
     event.preventDefault();
     const tab = TABS[nextIndex];
@@ -65,7 +69,9 @@ export function SidePanel({
         onRetry={onRetrySources}
       />
     ),
-    info: <BookInfoTab book={book} ingestion={ingestion} onReindex={onReindex} />,
+    info: (
+      <BookInfoTab book={book} ingestion={ingestion} onReindex={onReindex} />
+    ),
     pages: <PagesTab bookId={bookId} selectedPage={selectedPage} />,
     chunks: <ChunksTab bookId={bookId} />,
     analytics: (
@@ -99,11 +105,13 @@ export function SidePanel({
       <aside
         aria-label="Book details panel"
         className={`${
-          open ? 'translate-x-0' : 'translate-x-full xl:hidden'
+          open ? "translate-x-0" : "translate-x-full xl:hidden"
         } fixed inset-y-0 right-0 z-40 flex w-[min(100vw,26rem)] flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-950 xl:relative xl:z-10 xl:h-auto xl:w-[370px] xl:shrink-0 xl:translate-x-0 xl:shadow-none`}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-          <h2 className="font-semibold text-slate-900 dark:text-slate-100">Book panel</h2>
+          <h2 className="font-semibold text-slate-900 dark:text-slate-100">
+            Book panel
+          </h2>
           <button
             aria-label="Collapse book panel"
             className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -120,14 +128,14 @@ export function SidePanel({
             aria-label="Book details tabs"
             onKeyDown={handleTabKeyDown}
           >
-            {TABS.map(tab => (
+            {TABS.map((tab) => (
               <button
                 aria-controls="book-panel-tab-content"
                 aria-selected={activeTab === tab.id}
                 className={`rounded-lg px-3 py-2 text-xs font-semibold ${
                   activeTab === tab.id
-                    ? 'bg-accent-100 text-accent-800 dark:bg-slate-800 dark:text-accent-100'
-                    : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800'
+                    ? "bg-accent-100 text-accent-800 dark:bg-slate-800 dark:text-accent-100"
+                    : "text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
                 id={`book-panel-tab-${tab.id}`}
                 key={tab.id}

@@ -4,9 +4,9 @@ function uniqueSorted(values) {
 
 export function getCitationPages(answer, citations) {
   if (Array.isArray(citations)) {
-    const structuredPages = uniqueSorted(citations.filter(page =>
-      Number.isInteger(page) && page > 0,
-    ));
+    const structuredPages = uniqueSorted(
+      citations.filter((page) => Number.isInteger(page) && page > 0),
+    );
     if (structuredPages.length > 0) return structuredPages;
   }
 

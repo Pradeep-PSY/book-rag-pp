@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { validatePdfSelection } from '../utils/uploadValidation.js';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { validatePdfSelection } from "../utils/uploadValidation.js";
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 export function BookUploader({
   open,
@@ -28,15 +29,16 @@ export function BookUploader({
     const dialog = dialogRef.current;
     returnFocusRef.current = previousFocus;
     fileInputRef.current?.focus();
-    const handleKeyDown = event => {
-      if (event.key === 'Escape') {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
         event.preventDefault();
         close();
         return;
       }
-      if (event.key !== 'Tab' || !dialog) return;
-      const controls = [...dialog.querySelectorAll(FOCUSABLE)]
-        .filter(control => !control.hasAttribute('hidden'));
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = [...dialog.querySelectorAll(FOCUSABLE)].filter(
+        (control) => !control.hasAttribute("hidden"),
+      );
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -47,23 +49,23 @@ export function BookUploader({
         first?.focus();
       }
     };
-    dialog?.addEventListener('keydown', handleKeyDown);
+    dialog?.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      dialog?.removeEventListener('keydown', handleKeyDown);
+      dialog?.removeEventListener("keydown", handleKeyDown);
       previousFocus?.focus?.();
     };
   }, [open, close]);
 
   if (!open) return null;
 
-  const acceptFiles = files => {
+  const acceptFiles = (files) => {
     const selectionError = validatePdfSelection(files);
     setValidationError(selectionError);
     setFile(selectionError || !files?.length ? null : files[0]);
   };
 
-  const submit = async event => {
+  const submit = async (event) => {
     event.preventDefault();
     if (!file || validatePdfSelection([file])) return;
     const uploaded = await onUpload(file);
@@ -73,7 +75,7 @@ export function BookUploader({
     }
   };
 
-  const onDrop = event => {
+  const onDrop = (event) => {
     event.preventDefault();
     acceptFiles(event.dataTransfer.files);
   };
@@ -90,7 +92,10 @@ export function BookUploader({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100" id="upload-dialog-title">
+            <h2
+              className="text-xl font-semibold text-slate-900 dark:text-slate-100"
+              id="upload-dialog-title"
+            >
               Upload a PDF book
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -109,7 +114,7 @@ export function BookUploader({
         <form className="mt-6" onSubmit={submit}>
           <div
             className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-7 text-center dark:border-slate-700 dark:bg-slate-950"
-            onDragOver={event => event.preventDefault()}
+            onDragOver={(event) => event.preventDefault()}
             onDrop={onDrop}
             role="group"
             aria-label="PDF file drop zone"
@@ -117,7 +122,9 @@ export function BookUploader({
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               Drag and drop a PDF here
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">or</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              or
+            </p>
             <label
               className="mt-4 inline-flex cursor-pointer rounded-lg border border-accent-600 px-4 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-50 dark:text-accent-100 dark:hover:bg-slate-800"
               htmlFor="book-pdf-file"
@@ -129,7 +136,7 @@ export function BookUploader({
               aria-label="Choose a PDF file"
               className="sr-only"
               id="book-pdf-file"
-              onChange={event => acceptFiles(event.target.files)}
+              onChange={(event) => acceptFiles(event.target.files)}
               ref={fileInputRef}
               type="file"
             />
@@ -140,7 +147,10 @@ export function BookUploader({
             )}
           </div>
           {(validationError || error) && (
-            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+            <p
+              className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950/60 dark:text-red-100"
+              role="alert"
+            >
               {validationError || error}
             </p>
           )}
@@ -171,7 +181,7 @@ export function BookUploader({
               disabled={!file || Boolean(validationError) || uploading}
               type="submit"
             >
-              {uploading ? 'Uploading…' : 'Upload PDF'}
+              {uploading ? "Uploading…" : "Upload PDF"}
             </button>
           </div>
         </form>

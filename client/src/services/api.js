@@ -1,14 +1,14 @@
-import axios from 'axios';
+import axios from "axios";
 
 const client = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: { Accept: 'application/json' },
+  baseURL: import.meta.env.VITE_API_BASE_URL || "",
+  headers: { Accept: "application/json" },
 });
 
 export class ApiError extends Error {
   constructor(message, { status, code, cancelled = false, cause } = {}) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.cancelled = cancelled;
@@ -19,15 +19,16 @@ export class ApiError extends Error {
 function normalizeError(error) {
   if (error instanceof ApiError) return error;
 
-  const cancelled = error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError';
+  const cancelled =
+    error?.code === "ERR_CANCELED" || error?.name === "CanceledError";
   const status = error?.response?.status;
   const apiError = error?.response?.data?.error;
   const message = cancelled
-    ? 'Request cancelled'
-    : apiError?.message
-      || (status
+    ? "Request cancelled"
+    : apiError?.message ||
+      (status
         ? `Request failed with status ${status}`
-        : 'Unable to connect to the Book-RAG API. Check the connection and try again.');
+        : "Unable to connect to the Book-RAG API. Check the connection and try again.");
 
   return new ApiError(message, {
     status,
@@ -47,7 +48,7 @@ async function request(promise) {
 }
 
 export function getBooks({ signal } = {}) {
-  return request(client.get('/api/books', { signal }));
+  return request(client.get("/api/books", { signal }));
 }
 
 export function getBook(bookId, { signal } = {}) {
@@ -75,11 +76,13 @@ export function getAnalytics(bookId, { signal } = {}) {
 }
 
 export function reindexBook(bookId, { signal } = {}) {
-  return request(client.post(`/api/books/${bookId}/reindex`, undefined, { signal }));
+  return request(
+    client.post(`/api/books/${bookId}/reindex`, undefined, { signal }),
+  );
 }
 
 export function askChat(payload, { signal } = {}) {
-  return request(client.post('/api/chat', payload, { signal }));
+  return request(client.post("/api/chat", payload, { signal }));
 }
 
 export function getChatHistory(sessionId, { signal } = {}) {
@@ -92,10 +95,12 @@ export function getRetrievals(messageId, { signal } = {}) {
 
 export function uploadBook(file, { signal, onUploadProgress } = {}) {
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append("file", file);
 
-  return request(client.post('/api/books/upload', formData, {
-    signal,
-    onUploadProgress,
-  }));
+  return request(
+    client.post("/api/books/upload", formData, {
+      signal,
+      onUploadProgress,
+    }),
+  );
 }

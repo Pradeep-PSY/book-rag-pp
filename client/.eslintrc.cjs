@@ -5,22 +5,22 @@ module.exports = {
     es2021: true,
     node: true,
   },
-  ignorePatterns: ['dist/'],
+  ignorePatterns: ["dist/"],
   extends: [
-    'eslint:recommended',
-    'plugin:react/recommended',
-    'plugin:react-hooks/recommended',
+    "eslint:recommended",
+    "plugin:react/recommended",
+    "plugin:react-hooks/recommended",
   ],
   parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
+    ecmaVersion: "latest",
+    sourceType: "module",
     ecmaFeatures: { jsx: true },
   },
   settings: {
-    react: { version: 'detect' },
+    react: { version: "detect" },
   },
   rules: {
-    'react/prop-types': 'off',
-    'react/react-in-jsx-scope': 'off',
+    "react/prop-types": "off",
+    "react/react-in-jsx-scope": "off",
   },
 };

@@ -1,21 +1,29 @@
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 
 function formatAddedDate(createdAt) {
   if (!createdAt) return null;
   const date = new Date(createdAt);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(date);
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+  }).format(date);
 }
 
 function IngestionProgress({ book }) {
-  const progress = Math.max(0, Math.min(100, Number(book.ingestion?.progress) || 0));
-  const rawStage = book.ingestion?.stage || 'uploading';
+  const progress = Math.max(
+    0,
+    Math.min(100, Number(book.ingestion?.progress) || 0),
+  );
+  const rawStage = book.ingestion?.stage || "uploading";
   const stage = rawStage.charAt(0).toUpperCase() + rawStage.slice(1);
 
   return (
     <div className="mt-5">
       <div className="flex items-center justify-between gap-3 text-sm font-medium text-slate-700 dark:text-slate-200">
-        <span>{stage} {progress}%</span>
+        <span>
+          {stage} {progress}%
+        </span>
       </div>
       <div
         className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
@@ -35,12 +43,17 @@ function IngestionProgress({ book }) {
 }
 
 export function BookCard({ book }) {
-  const description = book.description?.trim()
-    || [
+  const description =
+    book.description?.trim() ||
+    [
       `${Number(book.total_pages) || 0} pages`,
-      formatAddedDate(book.created_at) ? `added ${formatAddedDate(book.created_at)}` : null,
-    ].filter(Boolean).join(' · ');
-  const processing = book.status === 'uploaded' || book.status === 'processing';
+      formatAddedDate(book.created_at)
+        ? `added ${formatAddedDate(book.created_at)}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const processing = book.status === "uploaded" || book.status === "processing";
 
   return (
     <Link
@@ -51,20 +64,22 @@ export function BookCard({ book }) {
         <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 group-hover:text-accent-700 dark:text-slate-100 dark:group-hover:text-accent-100">
           {book.title}
         </h2>
-        {book.status === 'ready' && (
+        {book.status === "ready" && (
           <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
             Available
           </span>
         )}
-        {book.status === 'failed' && (
+        {book.status === "failed" && (
           <span className="shrink-0 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-200">
             Failed
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{description}</p>
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        {description}
+      </p>
       {processing && <IngestionProgress book={book} />}
-      {book.status === 'failed' && book.ingestion?.error && (
+      {book.status === "failed" && book.ingestion?.error && (
         <p className="mt-3 line-clamp-2 text-sm text-red-700 dark:text-red-300">
           {book.ingestion.error}
         </p>

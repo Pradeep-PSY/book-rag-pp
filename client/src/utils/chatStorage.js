@@ -1,5 +1,5 @@
-const SESSION_KEY_PREFIX = 'book-rag:chat-session:';
-const PANEL_OPEN_KEY = 'book-rag:panel-open';
+const SESSION_KEY_PREFIX = "book-rag:chat-session:";
+const PANEL_OPEN_KEY = "book-rag:panel-open";
 
 export function readChatSession(bookId) {
   try {
@@ -10,7 +10,8 @@ export function readChatSession(bookId) {
   } catch {
     return {
       sessionId: null,
-      error: 'Browser storage is unavailable; this conversation will not be restored after leaving.',
+      error:
+        "Browser storage is unavailable; this conversation will not be restored after leaving.",
     };
   }
 }
@@ -20,20 +21,21 @@ export function saveChatSession(bookId, sessionId) {
     window.localStorage.setItem(`${SESSION_KEY_PREFIX}${bookId}`, sessionId);
     return null;
   } catch {
-    return 'Browser storage is unavailable; this conversation will not be restored after leaving.';
+    return "Browser storage is unavailable; this conversation will not be restored after leaving.";
   }
 }
 
 export function readPanelOpen() {
   try {
     return {
-      open: window.localStorage.getItem(PANEL_OPEN_KEY) !== 'false',
+      open: window.localStorage.getItem(PANEL_OPEN_KEY) !== "false",
       error: null,
     };
   } catch {
     return {
       open: true,
-      error: 'Browser storage is unavailable; panel state will not be remembered.',
+      error:
+        "Browser storage is unavailable; panel state will not be remembered.",
     };
   }
 }
@@ -43,6 +45,6 @@ export function savePanelOpen(open) {
     window.localStorage.setItem(PANEL_OPEN_KEY, String(open));
     return null;
   } catch {
-    return 'Browser storage is unavailable; panel state will not be remembered.';
+    return "Browser storage is unavailable; panel state will not be remembered.";
   }
 }

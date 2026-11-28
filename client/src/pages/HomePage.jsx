@@ -1,19 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
-import { BookGrid } from '../components/BookGrid.jsx';
-import { getBooks } from '../services/api.js';
+import { useCallback, useEffect, useState } from "react";
+import { BookGrid } from "../components/BookGrid.jsx";
+import { getBooks } from "../services/api.js";
 
 const POLL_INTERVAL_MS = 4000;
 
 function isBookProcessing(book) {
-  return book.status === 'uploaded'
-    || book.status === 'processing'
-    || ['uploading', 'extracting', 'chunking', 'embedding', 'summarizing']
-      .includes(book.ingestion?.stage);
+  return (
+    book.status === "uploaded" ||
+    book.status === "processing" ||
+    [
+      "uploading",
+      "extracting",
+      "chunking",
+      "embedding",
+      "summarizing",
+    ].includes(book.ingestion?.stage)
+  );
 }
 
 function LoadingBooks() {
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="status" aria-label="Loading books">
+    <div
+      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      role="status"
+      aria-label="Loading books"
+    >
       {Array.from({ length: 8 }, (_, index) => (
         <div
           className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-700 dark:bg-slate-900"
@@ -35,7 +46,7 @@ export function HomePage() {
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const retry = useCallback(() => setReloadKey(value => value + 1), []);
+  const retry = useCallback(() => setReloadKey((value) => value + 1), []);
 
   useEffect(() => {
     let disposed = false;
@@ -69,14 +80,14 @@ export function HomePage() {
         const response = await getBooks({ signal: activeController.signal });
         if (disposed) return;
         if (!Array.isArray(response.books)) {
-          throw new Error('The books response did not contain a books list.');
+          throw new Error("The books response did not contain a books list.");
         }
         setBooks(response.books);
         shouldPoll = response.books.some(isBookProcessing);
         setError(null);
       } catch (requestError) {
         if (!disposed && !requestError.cancelled) {
-          setError(requestError.message || 'Could not load books.');
+          setError(requestError.message || "Could not load books.");
         }
       } finally {
         inFlight = false;
@@ -97,7 +108,7 @@ export function HomePage() {
       }
     };
 
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     setLoading(true);
     setError(null);
     void loadBooks();
@@ -106,7 +117,7 @@ export function HomePage() {
       disposed = true;
       clearPoll();
       activeController?.abort();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [reloadKey]);
 
@@ -121,7 +132,10 @@ export function HomePage() {
         </h1>
       </header>
       {error && (
-        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+        <div
+          className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-900 dark:bg-red-950/60 dark:text-red-100"
+          role="alert"
+        >
           <p>{error}</p>
           <button
             className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold hover:bg-red-100 dark:border-red-800 dark:hover:bg-red-900"
@@ -136,7 +150,9 @@ export function HomePage() {
         <LoadingBooks />
       ) : books.length === 0 && !error ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">No books yet</h2>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+            No books yet
+          </h2>
           <p className="mt-2 text-slate-600 dark:text-slate-300">
             Uploaded books will appear here.
           </p>

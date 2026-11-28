@@ -48,9 +48,9 @@ running backend is not required.
 
 ## Routes
 
-| Route | Description |
-| --- | --- |
-| `/` | Browse books and their ingestion status. |
-| `/books/:id` | Chat with a book and inspect its sources, details, pages, chunks, and analytics. |
-| `/upload` | Upload a PDF and follow its ingestion progress; this route is not linked in the UI. |
-| Any other path | Shows a not-found page with a link back home. |
+| Route          | Description                                                                         |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `/`            | Browse books and their ingestion status.                                            |
+| `/books/:id`   | Chat with a book and inspect its sources, details, pages, chunks, and analytics.    |
+| `/upload`      | Upload a PDF and follow its ingestion progress; this route is not linked in the UI. |
+| Any other path | Shows a not-found page with a link back home.                                       |
