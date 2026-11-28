@@ -47,12 +47,37 @@ From the repository root, start PostgreSQL:
 docker compose up -d postgres
 ```
 
+
+### Restore the bundled database backup
+
+After the PostgreSQL container is running, restore the root-level `backup.dump`
+from the repository root:
+
+```bash
+docker compose exec -T postgres pg_restore \
+  -U bookrag \
+  -d bookrag \
+  --no-owner \
+  --no-privileges < backup.dump
+```
+
+The dump includes the database schema and data. Use this on a fresh Compose
+database volume. To replace existing local data, add `--clean --if-exists` to
+the command; this removes existing database objects before restoring.
+
+Verify the restored tables:
+
+```bash
+docker compose exec -T postgres psql -U bookrag -d bookrag -c "\dt"
+```
+
 In the `server/` directory:
 
 ```bash
 npm install
 cp -n .env.example .env
 # Set GEMINI_API_KEY in .env
+# Run this only when you did not restore backup.dump.
 npm run migrate
 npm run dev
 ```
