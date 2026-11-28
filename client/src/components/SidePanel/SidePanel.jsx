@@ -91,17 +91,6 @@ export function SidePanel({
           type="button"
         />
       )}
-      {!open && (
-        <button
-          aria-expanded="false"
-          aria-label="Open book panel"
-          className="fixed bottom-5 right-5 z-20 rounded-xl bg-accent-600 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-accent-700"
-          onClick={() => onToggle(true)}
-          type="button"
-        >
-          Book panel
-        </button>
-      )}
       <aside
         aria-label="Book details panel"
         className={`${
@@ -118,7 +107,20 @@ export function SidePanel({
             onClick={() => onToggle(false)}
             type="button"
           >
-            Close
+            <svg
+              class="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
           </button>
         </div>
         <div className="overflow-x-auto border-b border-slate-200 dark:border-slate-800">

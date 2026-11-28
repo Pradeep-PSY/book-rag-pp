@@ -461,7 +461,7 @@ export function ChatPage() {
         >
           ← Back
         </Link>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
             {book.title}
           </h1>
@@ -473,6 +473,21 @@ export function ChatPage() {
                 : "Book processing"}
           </p>
         </div>
+        {!panelState.open && (
+          <button
+            aria-expanded="false"
+            aria-label="Open book panel"
+            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            onClick={() => togglePanel(true)}
+            type="button"
+          >
+            <span aria-hidden="true" className="flex flex-col gap-1">
+              <span className="h-0.5 w-5 rounded bg-current" />
+              <span className="h-0.5 w-5 rounded bg-current" />
+              <span className="h-0.5 w-5 rounded bg-current" />
+            </span>
+          </button>
+        )}
       </header>
       {(storageError || panelState.error) && (
         <p
