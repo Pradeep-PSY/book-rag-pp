@@ -16,7 +16,7 @@ import {
   saveChatSession,
   savePanelOpen,
 } from "../utils/chatStorage.js";
-import { getCitationPages } from "../utils/citations.js";
+import { formatFilename, getCitationPages } from "../utils/citations.js";
 
 const INGESTION_POLL_MS = 15 * 1000; // 15 seconds
 
@@ -463,7 +463,7 @@ export function ChatPage() {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
-            {book.title}
+            {formatFilename(book.title)}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isReady

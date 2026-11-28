@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { formatFilename } from "../utils/citations";
 
 function formatAddedDate(createdAt) {
   if (!createdAt) return null;
@@ -62,7 +63,7 @@ export function BookCard({ book }) {
     >
       <div className="flex items-start justify-between gap-4">
         <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 group-hover:text-accent-700 dark:text-slate-100 dark:group-hover:text-accent-100">
-          {book.title}
+          {formatFilename(book.title)}
         </h2>
         {book.status === "ready" && (
           <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
