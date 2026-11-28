@@ -18,7 +18,7 @@ export function ChunksTab({ bookId }) {
 
   return (
     <section aria-label="Book chunks">
-      <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-300px)]">
+      <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-210px)] xl:max-h-[calc(100vh-300px)]">
         {items.map((chunk, index) => (
           <article
             className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"

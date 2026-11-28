@@ -65,7 +65,7 @@ export function PagesTab({ bookId, selectedPage }) {
         </p>
       ) : (
         <>
-          <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-380px)]">
+          <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] xl:max-h-[calc(100vh-375px)]">
             {items.map((item) => (
               <article
                 className={`rounded-xl border p-4 ${
