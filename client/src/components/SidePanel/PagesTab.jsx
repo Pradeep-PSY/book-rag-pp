@@ -1,21 +1,14 @@
-import { useEffect, useState } from 'react';
-import { getPages } from '../../services/api.js';
-import { usePagedData } from '../../hooks/usePagedData.js';
-import { ErrorState, LoadingState, PaginationControls } from './TabStates.jsx';
+import { useEffect, useState } from "react";
+import { getPages } from "../../services/api.js";
+import { usePagedData } from "../../hooks/usePagedData.js";
+import { ErrorState, LoadingState, PaginationControls } from "./TabStates.jsx";
 
 const PAGE_SIZE = 20;
 
 export function PagesTab({ bookId, selectedPage }) {
-  const {
-    items,
-    page,
-    setPage,
-    pagination,
-    loading,
-    error,
-    retry,
-  } = usePagedData(bookId, getPages, 'pages');
-  const [jumpValue, setJumpValue] = useState('');
+  const { items, page, setPage, pagination, loading, error, retry } =
+    usePagedData(bookId, getPages, "pages");
+  const [jumpValue, setJumpValue] = useState("");
   const [highlightedPage, setHighlightedPage] = useState(selectedPage);
 
   useEffect(() => {
@@ -25,7 +18,7 @@ export function PagesTab({ bookId, selectedPage }) {
     setPage(Math.floor((selectedPage - 1) / PAGE_SIZE) + 1);
   }, [selectedPage, setPage]);
 
-  const jumpToPage = event => {
+  const jumpToPage = (event) => {
     event.preventDefault();
     const target = Number(jumpValue);
     const totalItems = pagination?.totalItems || 0;
@@ -38,7 +31,10 @@ export function PagesTab({ bookId, selectedPage }) {
     <section aria-label="Extracted pages">
       <form className="mb-4 flex items-end gap-2" onSubmit={jumpToPage}>
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300" htmlFor="page-jump">
+          <label
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            htmlFor="page-jump"
+          >
             Jump to page
           </label>
           <input
@@ -46,7 +42,7 @@ export function PagesTab({ bookId, selectedPage }) {
             id="page-jump"
             min="1"
             max={pagination?.totalItems || undefined}
-            onChange={event => setJumpValue(event.target.value)}
+            onChange={(event) => setJumpValue(event.target.value)}
             type="number"
             value={jumpValue}
           />
@@ -69,28 +65,34 @@ export function PagesTab({ bookId, selectedPage }) {
         </p>
       ) : (
         <>
-          <div className="space-y-3">
-            {items.map(item => (
+          <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-380px)]">
+            {items.map((item) => (
               <article
                 className={`rounded-xl border p-4 ${
                   highlightedPage === item.page_number
-                    ? 'border-accent-500 bg-accent-50 ring-2 ring-accent-500/30 dark:bg-slate-800'
-                    : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                    ? "border-accent-500 bg-accent-50 ring-2 ring-accent-500/30 dark:bg-slate-800"
+                    : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
                 }`}
                 key={item.id || item.page_number}
                 aria-label={`Page ${item.page_number}`}
-                aria-current={highlightedPage === item.page_number ? 'page' : undefined}
+                aria-current={
+                  highlightedPage === item.page_number ? "page" : undefined
+                }
               >
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Page {item.page_number}
                 </h3>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-300">
-                  {item.content || 'No extracted text for this page.'}
+                  {item.content || "No extracted text for this page."}
                 </p>
               </article>
             ))}
           </div>
-          <PaginationControls page={page} pagination={pagination} onPageChange={setPage} />
+          <PaginationControls
+            page={page}
+            pagination={pagination}
+            onPageChange={setPage}
+          />
         </>
       )}
     </section>
