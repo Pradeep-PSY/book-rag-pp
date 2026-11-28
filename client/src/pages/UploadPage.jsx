@@ -4,7 +4,7 @@ import { BookUploader } from "../components/BookUploader.jsx";
 import { getIngestion, uploadBook } from "../services/api.js";
 import { getUploadErrorMessage } from "../utils/uploadValidation.js";
 
-const INGESTION_POLL_MS = 30 * 1000; //30 seconds
+const INGESTION_POLL_MS = 15 * 1000; //15 seconds
 const ACTIVE_STAGES = [
   "uploading",
   "extracting",
@@ -162,6 +162,7 @@ export function UploadPage() {
       if (!disposed && shouldPoll && !document.hidden) {
         timer = window.setTimeout(() => {
           timer = null;
+          console.log("Polling ingestion status...", INGESTION_POLL_MS);
           void pollStatus();
         }, INGESTION_POLL_MS);
       }

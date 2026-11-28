@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Chat } from '../components/Chat.jsx';
-import { SidePanel } from '../components/SidePanel/SidePanel.jsx';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Chat } from "../components/Chat.jsx";
+import { SidePanel } from "../components/SidePanel/SidePanel.jsx";
 import {
   askChat,
   getBook,
@@ -9,39 +9,45 @@ import {
   getIngestion,
   getRetrievals,
   reindexBook,
-} from '../services/api.js';
+} from "../services/api.js";
 import {
   readChatSession,
   readPanelOpen,
   saveChatSession,
   savePanelOpen,
-} from '../utils/chatStorage.js';
-import { getCitationPages } from '../utils/citations.js';
+} from "../utils/chatStorage.js";
+import { getCitationPages } from "../utils/citations.js";
 
-const INGESTION_POLL_MS = 3000;
+const INGESTION_POLL_MS = 15 * 1000; // 15 seconds
 
 function IngestionStatus({ ingestion, error, onRetry }) {
   const progress = Math.max(0, Math.min(100, Number(ingestion?.progress) || 0));
-  const stage = ingestion?.stage || 'uploading';
+  const stage = ingestion?.stage || "uploading";
   const stageLabel = stage.charAt(0).toUpperCase() + stage.slice(1);
-  const failed = stage === 'failed';
+  const failed = stage === "failed";
 
   return (
     <section
       className={`rounded-2xl border p-5 ${
         failed
-          ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100'
-          : 'border-accent-200 bg-accent-50 text-slate-800 dark:border-accent-900 dark:bg-slate-900 dark:text-slate-100'
+          ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100"
+          : "border-accent-200 bg-accent-50 text-slate-800 dark:border-accent-900 dark:bg-slate-900 dark:text-slate-100"
       }`}
       aria-label="Book ingestion status"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">{failed ? 'Book processing failed' : 'Preparing your book'}</h2>
-        {!failed && <span className="text-sm font-medium">{stageLabel} {progress}%</span>}
+        <h2 className="font-semibold">
+          {failed ? "Book processing failed" : "Preparing your book"}
+        </h2>
+        {!failed && (
+          <span className="text-sm font-medium">
+            {stageLabel} {progress}%
+          </span>
+        )}
       </div>
       {failed ? (
         <p className="mt-2 text-sm" role="alert">
-          {ingestion?.error || 'The book could not be processed.'}
+          {ingestion?.error || "The book could not be processed."}
         </p>
       ) : (
         <div
@@ -59,7 +65,10 @@ function IngestionStatus({ ingestion, error, onRetry }) {
         </div>
       )}
       {error && !failed && (
-        <div className="mt-3 flex items-center justify-between gap-3 text-sm text-red-800 dark:text-red-200" role="alert">
+        <div
+          className="mt-3 flex items-center justify-between gap-3 text-sm text-red-800 dark:text-red-200"
+          role="alert"
+        >
           <span>{error}</span>
           <button
             className="rounded-lg border border-current px-3 py-1.5 font-semibold"
@@ -76,7 +85,11 @@ function IngestionStatus({ ingestion, error, onRetry }) {
 
 function BookLoading() {
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-5 py-8 sm:px-8" role="status" aria-label="Loading book">
+    <main
+      className="mx-auto min-h-screen max-w-7xl px-5 py-8 sm:px-8"
+      role="status"
+      aria-label="Loading book"
+    >
       <div className="h-5 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
       <div className="mt-7 h-8 w-64 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
       <span className="sr-only">Loading book</span>
@@ -102,7 +115,7 @@ export function ChatPage() {
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState(null);
   const [selectedPage, setSelectedPage] = useState(null);
-  const [activePanelTab, setActivePanelTab] = useState('info');
+  const [activePanelTab, setActivePanelTab] = useState("info");
   const [panelState, setPanelState] = useState(() => readPanelOpen());
   const [sourcesMessageId, setSourcesMessageId] = useState(null);
   const [retrievals, setRetrievals] = useState([]);
@@ -114,14 +127,17 @@ export function ChatPage() {
   const reindexController = useRef(null);
   const bookStatus = book?.status;
 
-  useEffect(() => () => {
-    chatController.current?.abort();
-    chatController.current = null;
-    sourcesController.current?.abort();
-    reindexController.current?.abort();
-    sourcesController.current = null;
-    reindexController.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      chatController.current?.abort();
+      chatController.current = null;
+      sourcesController.current?.abort();
+      reindexController.current?.abort();
+      sourcesController.current = null;
+      reindexController.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -132,12 +148,13 @@ export function ChatPage() {
     setIngestionError(null);
 
     getBook(bookId, { signal: controller.signal })
-      .then(response => {
+      .then((response) => {
         setBook(response.book);
         setIngestion(response.book.ingestion);
       })
-      .catch(error => {
-        if (!error.cancelled) setBookError(error.message || 'Could not load this book.');
+      .catch((error) => {
+        if (!error.cancelled)
+          setBookError(error.message || "Could not load this book.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setBookLoading(false);
@@ -175,20 +192,32 @@ export function ChatPage() {
       inFlight = true;
       controller = new AbortController();
       try {
-        const status = await getIngestion(bookId, { signal: controller.signal });
+        const status = await getIngestion(bookId, {
+          signal: controller.signal,
+        });
         if (disposed) return;
         setIngestion(status);
         setIngestionError(null);
-        if (status.stage === 'completed') {
+        if (status.stage === "completed") {
           shouldPoll = false;
-          setBook(current => current ? { ...current, status: 'ready', ingestion: status } : current);
-        } else if (status.stage === 'failed') {
+          setBook((current) =>
+            current
+              ? { ...current, status: "ready", ingestion: status }
+              : current,
+          );
+        } else if (status.stage === "failed") {
           shouldPoll = false;
-          setBook(current => current ? { ...current, status: 'failed', ingestion: status } : current);
+          setBook((current) =>
+            current
+              ? { ...current, status: "failed", ingestion: status }
+              : current,
+          );
         }
       } catch (error) {
         if (!disposed && !error.cancelled) {
-          setIngestionError(error.message || 'Could not check book processing status.');
+          setIngestionError(
+            error.message || "Could not check book processing status.",
+          );
         }
       } finally {
         inFlight = false;
@@ -206,8 +235,8 @@ export function ChatPage() {
       }
     };
 
-    if (['uploaded', 'processing'].includes(bookStatus)) {
-      document.addEventListener('visibilitychange', onVisibilityChange);
+    if (["uploaded", "processing"].includes(bookStatus)) {
+      document.addEventListener("visibilitychange", onVisibilityChange);
       void pollIngestion();
     } else {
       shouldPoll = false;
@@ -217,7 +246,7 @@ export function ChatPage() {
       disposed = true;
       clearTimer();
       controller?.abort();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [bookId, bookStatus, ingestionRetry]);
 
@@ -239,16 +268,20 @@ export function ChatPage() {
     }
 
     getChatHistory(stored.sessionId, { signal: controller.signal })
-      .then(response => {
+      .then((response) => {
         if (disposed) return;
-        setMessages(response.messages.map(message => ({
-          ...message,
-          citations: getCitationPages(message.content),
-        })));
+        setMessages(
+          response.messages.map((message) => ({
+            ...message,
+            citations: getCitationPages(message.content),
+          })),
+        );
       })
-      .catch(error => {
+      .catch((error) => {
         if (!disposed && !error.cancelled) {
-          setHistoryError(error.message || 'Could not load conversation history.');
+          setHistoryError(
+            error.message || "Could not load conversation history.",
+          );
         }
       })
       .finally(() => {
@@ -261,59 +294,69 @@ export function ChatPage() {
     };
   }, [bookId, historyRetry]);
 
-  const submitQuestion = useCallback(async question => {
-    if (!book || book.status !== 'ready') return false;
-    const pendingId = `pending-user-${pendingUserId.current += 1}`;
-    setChatError(null);
-    setSending(true);
-    setMessages(current => [...current, {
-      id: pendingId,
-      role: 'user',
-      content: question,
-    }]);
-
-    const controller = new AbortController();
-    chatController.current = controller;
-    try {
-      const request = { book_id: bookId, question };
-      if (sessionId) request.session_id = sessionId;
-      const response = await askChat(request, { signal: controller.signal });
-      setSessionId(response.session_id);
-      const storageWarning = saveChatSession(bookId, response.session_id);
-      if (storageWarning) setStorageError(storageWarning);
-      setMessages(current => [
-        ...current.filter(message => message.id !== pendingId),
+  const submitQuestion = useCallback(
+    async (question) => {
+      if (!book || book.status !== "ready") return false;
+      const pendingId = `pending-user-${(pendingUserId.current += 1)}`;
+      setChatError(null);
+      setSending(true);
+      setMessages((current) => [
+        ...current,
         {
-          id: response.user_message_id,
-          role: 'user',
+          id: pendingId,
+          role: "user",
           content: question,
         },
-        {
-          id: response.message_id,
-          role: 'assistant',
-          content: response.answer,
-          citations: getCitationPages(response.answer, response.citations),
-        },
       ]);
-      return true;
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setMessages(current => current.filter(message => message.id !== pendingId));
-        if (!error.cancelled) setChatError(error.message || 'Could not send your question.');
-      }
-      return false;
-    } finally {
-      if (chatController.current === controller) chatController.current = null;
-      if (!controller.signal.aborted) setSending(false);
-    }
-  }, [book, bookId, sessionId]);
 
-  const togglePanel = useCallback(open => {
+      const controller = new AbortController();
+      chatController.current = controller;
+      try {
+        const request = { book_id: bookId, question };
+        if (sessionId) request.session_id = sessionId;
+        const response = await askChat(request, { signal: controller.signal });
+        setSessionId(response.session_id);
+        const storageWarning = saveChatSession(bookId, response.session_id);
+        if (storageWarning) setStorageError(storageWarning);
+        setMessages((current) => [
+          ...current.filter((message) => message.id !== pendingId),
+          {
+            id: response.user_message_id,
+            role: "user",
+            content: question,
+          },
+          {
+            id: response.message_id,
+            role: "assistant",
+            content: response.answer,
+            citations: getCitationPages(response.answer, response.citations),
+          },
+        ]);
+        return true;
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setMessages((current) =>
+            current.filter((message) => message.id !== pendingId),
+          );
+          if (!error.cancelled)
+            setChatError(error.message || "Could not send your question.");
+        }
+        return false;
+      } finally {
+        if (chatController.current === controller)
+          chatController.current = null;
+        if (!controller.signal.aborted) setSending(false);
+      }
+    },
+    [book, bookId, sessionId],
+  );
+
+  const togglePanel = useCallback((open) => {
     const error = savePanelOpen(open);
     setPanelState({ open, error });
   }, []);
 
-  const loadSources = useCallback(async messageId => {
+  const loadSources = useCallback(async (messageId) => {
     if (!messageId) return;
     sourcesController.current?.abort();
     const controller = new AbortController();
@@ -323,10 +366,13 @@ export function ChatPage() {
     setSourcesMessageId(messageId);
 
     try {
-      const response = await getRetrievals(messageId, { signal: controller.signal });
+      const response = await getRetrievals(messageId, {
+        signal: controller.signal,
+      });
       if (!controller.signal.aborted) setRetrievals(response.retrievals);
     } catch (error) {
-      if (!error.cancelled) setSourcesError(error.message || 'Could not load answer sources.');
+      if (!error.cancelled)
+        setSourcesError(error.message || "Could not load answer sources.");
     } finally {
       if (sourcesController.current === controller) {
         sourcesController.current = null;
@@ -335,12 +381,15 @@ export function ChatPage() {
     }
   }, []);
 
-  const viewSources = useCallback(messageId => {
-    setActivePanelTab('sources');
-    togglePanel(true);
-    setRetrievals([]);
-    void loadSources(messageId);
-  }, [loadSources, togglePanel]);
+  const viewSources = useCallback(
+    (messageId) => {
+      setActivePanelTab("sources");
+      togglePanel(true);
+      setRetrievals([]);
+      void loadSources(messageId);
+    },
+    [loadSources, togglePanel],
+  );
 
   const startReindex = useCallback(async () => {
     reindexController.current?.abort();
@@ -350,38 +399,49 @@ export function ChatPage() {
       const response = await reindexBook(bookId, { signal: controller.signal });
       setIngestion({
         ingestion_id: response.ingestion_id,
-        stage: 'uploading',
+        stage: "uploading",
         progress: 0,
         error: null,
       });
       setIngestionError(null);
-      setBook(current => current ? { ...current, status: 'uploaded' } : current);
+      setBook((current) =>
+        current ? { ...current, status: "uploaded" } : current,
+      );
       return response;
     } finally {
-      if (reindexController.current === controller) reindexController.current = null;
+      if (reindexController.current === controller)
+        reindexController.current = null;
     }
   }, [bookId]);
 
-  const selectCitation = page => {
+  const selectCitation = (page) => {
     setSelectedPage(page);
-    setActivePanelTab('pages');
+    setActivePanelTab("pages");
     togglePanel(true);
   };
 
-  const isReady = book?.status === 'ready';
-  const isFailed = book?.status === 'failed' || ingestion?.stage === 'failed';
+  const isReady = book?.status === "ready";
+  const isFailed = book?.status === "failed" || ingestion?.stage === "failed";
 
   if (bookLoading && !book) return <BookLoading />;
 
   if (bookError && !book) {
     return (
       <main className="mx-auto min-h-screen max-w-3xl px-5 py-10 sm:px-8">
-        <Link className="font-medium text-accent-700 dark:text-accent-100" to="/">Back to books</Link>
-        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/60" role="alert">
+        <Link
+          className="font-medium text-accent-700 dark:text-accent-100"
+          to="/"
+        >
+          Back to books
+        </Link>
+        <div
+          className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/60"
+          role="alert"
+        >
           <p className="text-red-900 dark:text-red-100">{bookError}</p>
           <button
             className="mt-4 rounded-lg border border-red-300 px-4 py-2 font-semibold text-red-900 dark:border-red-800 dark:text-red-100"
-            onClick={() => setBookRetry(value => value + 1)}
+            onClick={() => setBookRetry((value) => value + 1)}
             type="button"
           >
             Retry
@@ -406,21 +466,31 @@ export function ChatPage() {
             {book.title}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isReady ? 'Ready to chat' : isFailed ? 'Processing failed' : 'Book processing'}
+            {isReady
+              ? "Ready to chat"
+              : isFailed
+                ? "Processing failed"
+                : "Book processing"}
           </p>
         </div>
       </header>
       {(storageError || panelState.error) && (
-        <p className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status">
+        <p
+          className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100"
+          role="status"
+        >
           {storageError || panelState.error}
         </p>
       )}
       {historyError && (
-        <div className="flex items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100" role="alert">
+        <div
+          className="flex items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-100"
+          role="alert"
+        >
           <span>{historyError}</span>
           <button
             className="font-semibold underline"
-            onClick={() => setHistoryRetry(value => value + 1)}
+            onClick={() => setHistoryRetry((value) => value + 1)}
             type="button"
           >
             Retry
@@ -432,7 +502,7 @@ export function ChatPage() {
           <IngestionStatus
             ingestion={ingestion}
             error={ingestionError}
-            onRetry={() => setIngestionRetry(value => value + 1)}
+            onRetry={() => setIngestionRetry((value) => value + 1)}
           />
         </div>
       )}
