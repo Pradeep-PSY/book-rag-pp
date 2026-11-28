@@ -463,7 +463,9 @@ export function ChatPage() {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
-            {formatFilename(book.title)}
+            {formatFilename(book.title).replace(/\b\w/g, (char) =>
+              char.toUpperCase(),
+            )}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isReady

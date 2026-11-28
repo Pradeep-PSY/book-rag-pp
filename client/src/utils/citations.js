@@ -25,5 +25,5 @@ export function formatFilename(filename) {
   return filename
     .replace(/\.[^/.]+$/, "")
     .replace(/[_-]/g, " ")
-    .replace(/\b\w/g, char => char.toUpperCase());
+    .toLowerCase()
 }
