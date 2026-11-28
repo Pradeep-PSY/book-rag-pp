@@ -452,7 +452,7 @@ export function ChatPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
+    <main className="flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-950 sm:px-8">
         <Link
           aria-label="Back to books"
