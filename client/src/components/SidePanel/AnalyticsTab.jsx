@@ -144,8 +144,11 @@ export function AnalyticsTab({ bookId }) {
   }));
 
   return (
-    <section aria-label="Book analytics">
-      <dl className="grid grid-cols-2 gap-3">
+    <section
+      aria-label="Book analytics"
+      className="overflow-y-auto xl:max-h-[calc(100vh-230px)]"
+    >
+      <dl className="grid grid-cols-2 gap-3 ">
         <div className="rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
           <dt className="text-xs text-slate-600 dark:text-slate-300">
             Input tokens

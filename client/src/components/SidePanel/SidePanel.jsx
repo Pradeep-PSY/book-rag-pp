@@ -95,7 +95,7 @@ export function SidePanel({
         aria-label="Book details panel"
         className={`${
           open ? "translate-x-0" : "translate-x-full xl:hidden"
-        } fixed inset-y-0 right-0 z-40 flex w-[min(100vw,26rem)] flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-950 xl:relative xl:z-10 xl:h-auto xl:w-[370px] xl:shrink-0 xl:translate-x-0 xl:shadow-none`}
+        } fixed inset-y-0 right-0 z-40 flex w-[min(100vw,26rem)] flex-col border-l border-slate-200 bg-slate-50 shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-950 xl:relative xl:z-10 xl:h-auto xl:w-[420px] xl:shrink-0 xl:translate-x-0 xl:shadow-none`}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <h2 className="font-semibold text-slate-900 dark:text-slate-100">

@@ -26,7 +26,10 @@ export function SourcesTab({
   }
 
   return (
-    <section className="space-y-3" aria-label="Retrieved sources">
+    <section
+      className="space-y-3 overflow-y-auto xl:max-h-[calc(100vh-220px)]"
+      aria-label="Retrieved sources"
+    >
       {retrievals.map((retrieval, index) => (
         <RetrievalInspector
           key={`${retrieval.rank ?? index}-${retrieval.chunk_id || retrieval.summary_id || index}`}
