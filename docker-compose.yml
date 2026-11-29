@@ -1,22 +1,79 @@
-version: "3.8"
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: book-rag-postgres
+    restart: unless-stopped
+
     environment:
       POSTGRES_USER: bookrag
       POSTGRES_PASSWORD: bookrag
       POSTGRES_DB: bookrag
+
     ports:
-      - "5431:5432" # Expose PostgreSQL on host port 5431 because 5432 is already in use by another PostgreSQL instance
+      - "5431:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U bookrag -d bookrag"]
       interval: 5s
       timeout: 5s
-      retries: 4
+      retries: 5
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+
+    container_name: book-rag-api
+    restart: unless-stopped
+
+    env_file:
+      - ./server/.env
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://bookrag:bookrag@postgres:5432/bookrag
+      UPLOAD_DIR: /app/tmp/uploads
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - book_uploads:/app/tmp/uploads
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+
+    container_name: book-rag-worker
+    restart: unless-stopped
+
+    command: ["npm", "run", "worker"]
+
+    env_file:
+      - ./server/.env
+
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://bookrag:bookrag@postgres:5432/bookrag
+      UPLOAD_DIR: /app/tmp/uploads
+
+    volumes:
+      - book_uploads:/app/tmp/uploads
+
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  book_uploads:
