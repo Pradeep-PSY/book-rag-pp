@@ -75,12 +75,16 @@ In the `server/` directory:
 
 ```bash
 npm install
+npm run build
 cp -n .env.example .env
 # Set GEMINI_API_KEY in .env
 # Run this only when you did not restore backup.dump.
 npm run migrate
 npm run dev
 ```
+
+The server runs directly on Node.js, so `npm run build` checks the API and
+worker entry points for syntax errors without generating build artifacts.
 
 In a second terminal, from `server/`, start the ingestion worker:
 

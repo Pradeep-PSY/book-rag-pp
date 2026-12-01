@@ -5,7 +5,7 @@
   "main": "src/app.js",
   "type": "module",
   "scripts": {
-    "build": "node --max-old-space-size=4096 src/build.js",
+    "build": "node --check src/app.js && node --check src/workers/ingest-worker.js",
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "migrate": "node src/db/migrate.js",

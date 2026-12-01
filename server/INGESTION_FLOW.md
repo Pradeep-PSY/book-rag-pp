@@ -67,6 +67,7 @@ Client (PDF Upload)
 
 1. Sabse pehle check hota hai ki `req.file` aayi hai ya nahi (nahi toh `400 MISSING_FILE`).
 2. Sirf MIME type par bharosa karne ke bajaye, server file ke **pehle 5 bytes** check karta hai:
+
    ```js
    req.file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-";
    ```
@@ -113,6 +114,7 @@ Client (PDF Upload)
 
 1. `ingest-worker.js` ek alag background loop chalata hai jo har **1 second (`1000 ms`)** mein DB ko poll karta hai.
 2. `claimPendingJob()` ek transaction mein yeh query chalata hai:
+
    ```sql
    SELECT id, book_id
    FROM ingestion_jobs
@@ -123,6 +125,7 @@ Client (PDF Upload)
    ```
 
    - **`FOR UPDATE SKIP LOCKED` kyun?** Agar future mein aap 2-3 workers ek saath run karein, toh `SKIP LOCKED` ensure karta hai ki do workers galti se ek hi job ko na utha lein.
+
 3. Job milte hi worker DB update karta hai:
    - `ingestion_jobs`: `stage = 'extracting'`, `progress = 5`, `error = NULL`.
    - `books`: `status = 'processing'`.
@@ -244,3 +247,34 @@ Raw extracted text mein aksar har page par headers, footers aur tute hue words h
 | `summarizing` |    `85%`    | Gemini Flash Lite se 10-page / chapter groups ki summaries ban kar `chapter_summaries` mein save ho rahi hain.                                  |
 | `completed`   |   `100%`    | Book `ready` hai!                                                                                                                               |
 | `failed`      | _(last %)_  | Kisi step par error aaya (e.g., scanned PDF with no text, API error); error message DB mein saved hai.                                          |
+
+few QnA based on implementation
+
+1. Why background worker instead of synchronous PDF processing?
+
+PDF processing, embedding generation aur summary creation time-consuming operations hain. Isliye upload API PDF save karke 202 Accepted return karti hai aur worker independently processing karta hai.
+
+2. Why FOR UPDATE SKIP LOCKED?
+
+Multiple workers same ingestion job process na karein. Database locking se different workers safely different pending jobs claim kar sakte hain.
+
+3. Why overlapping chunks?
+
+Agar important information do chunks ke boundary par split ho jaye, toh overlap context preserve karne mein help karta hai.
+
+Tumhare configuration mein:
+
+- Chunk size: 1200 characters.
+- Overlap: 200 characters.
+
+4. Why pgvector and HNSW?
+
+Embedding vectors ko PostgreSQL mein store karke semantic similarity search execute kar sakte ho. HNSW index approximate nearest-neighbor vector search ko optimize karta hai.
+
+5. How do you reduce hallucinations?
+
+- Relevant book-specific passages retrieve karna.
+- Gemini ko retrieved context ke basis par answer dene ki instruction.
+- Page numbers ke saath citations generate karna.
+- Retrieved sources persist karke user ko inspect karne dena.
+- Summary questions ke liye stored chapter summaries use karna.
