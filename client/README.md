@@ -13,15 +13,15 @@ npm install
 
 ## Configure
 
-Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` if the API is not
+Copy `.env.example` to `.env` and set `SERVER_API_BASE_URL` if the API is not
 available at the development proxy target:
 
 ```env
-VITE_API_BASE_URL=
+SERVER_API_BASE_URL=
 ```
 
 By default, Vite proxies `/api` requests to `http://localhost:3000`. To use a
-different API origin, set `VITE_API_BASE_URL` to that origin. The client does
+different API origin, set `SERVER_API_BASE_URL` to that origin. The client does
 not require or store API secrets.
 
 ## Run and build
