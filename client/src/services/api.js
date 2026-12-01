@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const client = axios.create({
-  baseURL: import.meta.env.SERVER_API_BASE_URL || "",
+  baseURL: import.meta.env.VITE_SERVER_API_BASE_URL || "",
   headers: { Accept: "application/json" },
 });
 
@@ -48,6 +48,7 @@ async function request(promise) {
 }
 
 export function getBooks({ signal } = {}) {
+  console.log("API Base URL:", client.defaults.baseURL); // Debugging line
   return request(client.get("/api/books", { signal }));
 }
 

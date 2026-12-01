@@ -22,8 +22,9 @@ Run commands from `client/`:
 - Preview production build: `npm run preview`
 
 The Vite development server proxies `/api` requests to `http://localhost:3000`.
-Set `SERVER_API_BASE_URL` to override the API base URL; leave it empty to use the
-same-origin Vite proxy in development.
+Set `VITE_SERVER_API_BASE_URL` to override the API base URL; leave it empty to
+use the same-origin Vite proxy in development. Restart Vite after changing
+client environment variables.
 
 ## 3. Project Structure
 
